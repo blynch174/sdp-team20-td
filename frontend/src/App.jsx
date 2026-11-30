@@ -797,6 +797,39 @@ function TrackView({ track, cursorMs, data, windowEndMs }) {
   );
 }
 
+/** Every channel not already on the Overview, as plain numbers, so the crew rarely needs another tab (AiM-style). */
+const MORE_KEYS = CHANNEL_KEYS.filter((k) => !OVERVIEW_KEYS.includes(k) && !["gps_latitude", "gps_longitude"].includes(k));
+
+function AllNumbers({ data, onOpen }) {
+  if (!MORE_KEYS.length) return null;
+  return (
+    <div style={{ backgroundColor: "#0f172a", border: "1px solid #1e293b", borderRadius: "10px", padding: "12px 14px" }}>
+      <div style={{ color: "#94a3b8", fontSize: "11px", letterSpacing: "0.08em", marginBottom: 8 }}>ALL OTHER CHANNELS</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: "6px 28px" }}>
+        {MORE_KEYS.map((k) => {
+          const cfg = CHANNELS[k];
+          const v = latestOf(data[k]);
+          const level = severityOf(k, v);
+          const color = level === "info" || level === "nodata" || level === "ok" ? "#e2e8f0" : LEVELS[level].color;
+          return (
+            <button
+              key={k}
+              onClick={() => onOpen(k)}
+              title={`Open ${cfg.label} details`}
+              style={{ all: "unset", cursor: "pointer", display: "flex", justifyContent: "space-between", gap: 8, padding: "3px 0", borderBottom: "1px solid #1e293b", fontSize: "12px" }}
+            >
+              <span style={{ color: "#94a3b8", whiteSpace: "nowrap" }}>{cfg.label}</span>
+              <span style={{ color, fontFamily: "monospace", fontWeight: 700, whiteSpace: "nowrap" }}>
+                {cfg.flag ? (v === null ? "—" : v >= 1 ? (cfg.flag === "fault" ? "FAULT" : "ON") : cfg.flag === "fault" ? "OK" : "OFF") : fmt(k, v)}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function Overview({ data, windowEndMs, onOpen }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
@@ -811,6 +844,7 @@ function Overview({ data, windowEndMs, onOpen }) {
       <div style={{ display: "grid" }}>
         <LightsWidget channels={OVERVIEW.lights} data={data} />
       </div>
+      <AllNumbers data={data} onOpen={onOpen} />
     </div>
   );
 }
